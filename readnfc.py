@@ -182,6 +182,14 @@ print("")
 if usersettings.sendanonymoususagestatistics == "yes":
     r = requests.post(appsettings.usagestatsurl, data = {'time': time.time(), 'value1': appsettings.appversion, 'value2': hex(uuid.getnode()), 'value3': 'appstart'})
 
-while True:
-    reader.connect(rdwr={'on-connect': touched, 'beep-on-connect': False})
-    time.sleep(0.1);
+try:
+    while True:
+        reader.connect(rdwr={'on-connect': touched, 'beep-on-connect': False})
+        time.sleep(0.1)
+
+except KeyboardInterrupt:
+    print ("\nStopping NFC reader...")
+
+finally:
+    print ("Closing NFC reader...")
+    reader.close()

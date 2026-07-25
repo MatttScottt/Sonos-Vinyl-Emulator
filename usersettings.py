@@ -5,7 +5,7 @@
 sonoshttpaddress="http://localhost:5005"
 
 #set the name of the Sonos room you want to play the music in
-sonosroom="Garden"
+sonosroom="Lounge"
 
 #send anonymous usage statistics
 sendanonymoususagestatistics="yes"
@@ -16,4 +16,4 @@ sendanonymoususagestatistics="yes"
 #(for example, the ACR122U it is 072f:2200)
 #then replace "usb" with "usb:072f:2200"
 #(or whatever lsusb outputted for your nfc reader)
-nfc_reader_path="usb"
+nfc_reader_path="tty:serial0:pn532"
