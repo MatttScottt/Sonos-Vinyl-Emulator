@@ -7,9 +7,9 @@ parser.add_argument('uri', type=str, help='The Spotify album URI to write to the
 
 args = parser.parse_args()
 
-TEXT_TO_WRITE = args.uri
-
-TEXT_TO_WRITE = "spotify:album:2dfTV7CktUEBkZCHiB7VQB"
+TEXT_TO_WRITE = "spotify:album:" + args.uri
+print("Final link to be written: ", TEXT_TO_WRITE)
+# TEXT_TO_WRITE = "spotify:album:2dfTV7CktUEBkZCHiB7VQB"
 
 def on_connect(tag):
     if tag.ndef is None:
