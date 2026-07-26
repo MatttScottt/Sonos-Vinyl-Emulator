@@ -1,5 +1,13 @@
 import nfc
 import ndef
+import argparse
+
+parser = argparse.ArgumentParser(description='Write a Spotify album URI to an NFC tag.')
+parser.add_argument('uri', type=str, help='The Spotify album URI to write to the NFC tag.')
+
+args = parser.parse_args()
+
+TEXT_TO_WRITE = args.uri
 
 TEXT_TO_WRITE = "spotify:album:2dfTV7CktUEBkZCHiB7VQB"
 
