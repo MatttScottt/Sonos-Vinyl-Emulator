@@ -189,6 +189,12 @@ try:
 
 except KeyboardInterrupt:
     print ("\nStopping NFC reader...")
+    reader.close()
+
+except Exception as e:
+    print ("Error: " + str(e))
+    print ("Stopping NFC reader...")
+    reader.close()
 
 finally:
     print ("Closing NFC reader...")
