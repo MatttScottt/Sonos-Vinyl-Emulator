@@ -5,6 +5,23 @@ import uuid
 import appsettings #you shouldnt need to edit this file
 import usersettings #this is the file you might need to edit
 import sys
+import signal
+
+# reader.connect() blocks inside nfcpy's own polling loop and often
+# swallows a plain KeyboardInterrupt, so Ctrl+C can appear to do nothing.
+# Instead we set a flag in a signal handler and pass a "terminate" callback
+# into connect(), which nfcpy checks on every polling cycle and honours
+# promptly.
+stop_requested = False
+
+def request_stop(signum, frame):
+    global stop_requested
+    stop_requested = True
+
+def should_terminate():
+    return stop_requested
+
+signal.signal(signal.SIGINT, request_stop)
 
 # this function gets called when a NFC tag is detected
 def touched(tag):
@@ -183,9 +200,11 @@ if usersettings.sendanonymoususagestatistics == "yes":
     r = requests.post(appsettings.usagestatsurl, data = {'time': time.time(), 'value1': appsettings.appversion, 'value2': hex(uuid.getnode()), 'value3': 'appstart'})
 
 try:
-    while True:
-        reader.connect(rdwr={'on-connect': touched, 'beep-on-connect': False})
+    while not stop_requested:
+        reader.connect(rdwr={'on-connect': touched, 'beep-on-connect': False}, terminate=should_terminate)
         time.sleep(0.1)
+
+    print ("\nStopping NFC reader...")
 
 except KeyboardInterrupt:
     print ("\nStopping NFC reader...")
