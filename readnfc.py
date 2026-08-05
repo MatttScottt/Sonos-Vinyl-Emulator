@@ -6,6 +6,22 @@ import appsettings #you shouldnt need to edit this file
 import usersettings #this is the file you might need to edit
 import sys
 import signal
+from gpiozero import OutputDevice
+
+# The Waveshare PN532 HAT stays powered across a Pi reboot/shutdown (it's
+# fed straight off the GPIO header), so the chip itself never resets on its
+# own. If it was left mid-transaction, it can wedge until power is fully
+# removed. RSTPDN (jumper cap -> BCM GPIO 20 / physical D20) lets us trigger
+# a real hardware reset in software instead of unplugging the Pi.
+NFC_RESET_BCM_PIN = 20
+nfc_reset_pin = OutputDevice(NFC_RESET_BCM_PIN, active_high=True, initial_value=True)
+
+def hardware_reset_nfc_reader():
+    print("Performing hardware reset of NFC reader (RSTPDN)...")
+    nfc_reset_pin.off()   # pull RSTPDN low
+    time.sleep(0.1)
+    nfc_reset_pin.on()    # release reset, let the PN532 boot back up
+    time.sleep(0.5)
 
 # reader.connect() blocks inside nfcpy's own polling loop and often
 # swallows a plain KeyboardInterrupt, so Ctrl+C can appear to do nothing.
@@ -156,10 +172,27 @@ print ("You are running version " + appsettings.appversion + "...")
 print("")
 print("NFC READER")
 print("Connecting to NFC reader...")
-try:
-    reader = nfc.ContactlessFrontend(usersettings.nfc_reader_path)
-except IOError as e:
-    print ("... could not connect to reader")
+
+# On boot, pm2 can launch this script before the OS has finished
+# enumerating the USB/serial NFC reader (or before a stale lock from a
+# prior ungraceful shutdown has cleared). Rather than failing immediately,
+# retry for a while before giving up.
+reader = None
+max_attempts = 10
+retry_delay_seconds = 5
+
+for attempt in range(1, max_attempts + 1):
+    hardware_reset_nfc_reader()
+    try:
+        reader = nfc.ContactlessFrontend(usersettings.nfc_reader_path)
+        break
+    except IOError as e:
+        print ("... attempt " + str(attempt) + "/" + str(max_attempts) + " failed to connect to reader (" + str(e) + ")")
+        if attempt < max_attempts:
+            time.sleep(retry_delay_seconds)
+
+if reader is None:
+    print ("... could not connect to reader after " + str(max_attempts) + " attempts")
     print ("")
     print ("You should check that the reader is working by running the following command at the command line:")
     print (">  python -m nfcpy")
