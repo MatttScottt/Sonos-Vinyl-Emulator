@@ -139,10 +139,26 @@ print ("You are running version " + appsettings.appversion + "...")
 print("")
 print("NFC READER")
 print("Connecting to NFC reader...")
-try:
-    reader = nfc.ContactlessFrontend(usersettings.nfc_reader_path)
-except IOError as e:
-    print ("... could not connect to reader")
+
+# On boot, pm2 can launch this script before the OS has finished
+# enumerating the USB/serial NFC reader (or before a stale lock from a
+# prior ungraceful shutdown has cleared). Rather than failing immediately,
+# retry for a while before giving up.
+reader = None
+max_attempts = 10
+retry_delay_seconds = 5
+
+for attempt in range(1, max_attempts + 1):
+    try:
+        reader = nfc.ContactlessFrontend(usersettings.nfc_reader_path)
+        break
+    except IOError as e:
+        print ("... attempt " + str(attempt) + "/" + str(max_attempts) + " failed to connect to reader (" + str(e) + ")")
+        if attempt < max_attempts:
+            time.sleep(retry_delay_seconds)
+
+if reader is None:
+    print ("... could not connect to reader after " + str(max_attempts) + " attempts")
     print ("")
     print ("You should check that the reader is working by running the following command at the command line:")
     print (">  python -m nfcpy")
